@@ -151,7 +151,22 @@ function replacing(action: () => void): void {
 	new ConfirmReplace("This replaces the analysis open here. It isn't kept anywhere else unless you've downloaded it.", action).open();
 }
 
+// Home link to taylordrummond.org, left of the logo and title (hidden in the installed app by web.css).
+function addHomeLink(): void {
+	const left = view.contentEl.querySelector<HTMLElement>(".da-header-left");
+	if (!left || left.querySelector("#home")) return;
+	const a = document.createElement("a");
+	a.id = "home";
+	a.className = "da-btn web-home";
+	a.href = "https://taylordrummond.org/";
+	a.setAttribute("aria-label", "Home: taylordrummond.org");
+	a.title = "taylordrummond.org";
+	a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+	left.insertBefore(a, left.firstChild);
+}
+
 function addWebButtons(): void {
+	addHomeLink();
 	const right = view.contentEl.querySelector<HTMLElement>(".da-header-right");
 	if (!right) return;
 	const saveBtn = right.firstElementChild as HTMLElement | null;

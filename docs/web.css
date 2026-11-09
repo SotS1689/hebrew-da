@@ -33,3 +33,11 @@ body { background: #f8fafc; overflow: hidden; }
 .hda-view .web-modal .hda-prompt-buttons > button.mod-warning { background: var(--da-danger); border-color: var(--da-danger); color: #fff; }
 .hda-view .web-modal .hda-prompt-buttons > button.mod-warning:hover { background: var(--da-danger-hover); }
 
+
+/* Home link (taylordrummond.org) at the left of the header. */
+.hda-view .da-btn.web-home {
+	min-width: 44px; min-height: 44px; width: 44px; height: 44px;
+	padding: 0; flex-shrink: 0; color: var(--da-text); text-decoration: none;
+}
+.hda-view .da-btn.web-home svg { width: 22px; height: 22px; display: block; }
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { #home { display: none; } }
