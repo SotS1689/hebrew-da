@@ -1170,10 +1170,23 @@ export class HDAView extends TextFileView {
 		const q = input.value.trim().toLowerCase();
 		let options = all;
 		if (typed && q) {
-			const keyStart = (o: { keys?: string[] }) => (o.keys ?? []).some(k => k.startsWith(q));
-			const keySegment = (o: { keys?: string[] }) => !keyStart(o) && (o.keys ?? []).some(k => k.includes("-" + q));
-			const rest = all.filter(o => !keyStart(o) && !keySegment(o) && (o.value.toLowerCase().includes(q) || (o.hint ?? "").toLowerCase().includes(q)));
-			options = [...all.filter(keyStart), ...all.filter(keySegment), ...rest];
+			// Dashes and spaces are ignored: "we x qatal" (or "wexqatal")
+			// finds We-X-qatal.
+			const bare = (t: string) => t.toLowerCase().replace(/[\s\-־]+/g, "");
+			const qb = bare(q);
+			// Each name (value or Latin key) from each dash/space-separated
+			// segment onward: "we-x-qatal" -> wexqatal, xqatal, qatal.
+			const tails = (o: { value: string; keys?: string[] }) => [o.value, ...(o.keys ?? [])]
+				.map(n => n.split(/[\s\-־]+/).filter(Boolean))
+				.map(parts => parts.map((_, i) => bare(parts.slice(i).join(""))));
+			const rank = (o: { value: string; hint?: string; keys?: string[] }): number => {
+				const t = tails(o);
+				if (t.some(x => x[0]?.startsWith(qb))) return 0;
+				if (t.some(x => x.slice(1).some(y => y.startsWith(qb)))) return 1;
+				if (t.some(x => x[0]?.includes(qb)) || (o.hint ?? "").toLowerCase().includes(q)) return 2;
+				return 3;
+			};
+			options = all.map(o => ({ o, r: rank(o) })).filter(x => x.r < 3).sort((a, b) => a.r - b.r).map(x => x.o);
 		}
 		if (!options.length) { this.hideSuggest(); return; }
 		const exact = options.findIndex(o => o.value === input.value);
