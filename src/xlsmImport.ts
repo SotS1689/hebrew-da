@@ -62,7 +62,7 @@ async function readSheets(zip: Record<string, Uint8Array>): Promise<Map<string, 
 	const read = async (path: string) => (zip[path] ? strFromU8(zip[path]) : null);
 	const workbook = await read("xl/workbook.xml");
 	const rels = await read("xl/_rels/workbook.xml.rels");
-	if (!workbook || !rels) throw new Error("This doesn't look like an Excel workbook.");
+	if (!workbook || !rels) throw new Error("This doesn’t look like an Excel workbook.");
 	const shared = parseSharedStrings(await read("xl/sharedStrings.xml"));
 
 	const targets = new Map<string, string>();
@@ -104,7 +104,7 @@ export async function importWorkbook(buffer: ArrayBuffer | Uint8Array, fileName 
 	const zip = unzipSync(buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer));
 	const sheets = await readSheets(zip);
 	const mainline = sheets.get("Distinguish Mainline");
-	if (!mainline) throw new Error("No 'Distinguish Mainline' sheet found; is this a DA Template workbook?");
+	if (!mainline) throw new Error("No ‘Distinguish Mainline’ sheet found; is this a DA Template workbook?");
 	const levels = sheets.get("Don't Touch") ?? new Map();
 	const worksheet = sheets.get("DA Worksheet") ?? new Map();
 

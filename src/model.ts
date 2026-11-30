@@ -99,7 +99,7 @@ export const STORY_FUNCTIONS: { value: string; hint: string }[] = [
 	{ value: "Falling action", hint: "consequences of the turning point" },
 	{ value: "Resolution", hint: "the tension is resolved" },
 	{ value: "Conclusion", hint: "final situation, summary or comment" },
-	{ value: "Interlude", hint: "pause, aside or narrator's comment" },
+	{ value: "Interlude", hint: "pause, aside or narrator’s comment" },
 ];
 
 export function storyFunctionIndex(fn: string): number {

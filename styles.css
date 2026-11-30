@@ -1239,6 +1239,12 @@
 	padding-top: 0.25em;
 	padding-bottom: 0.25em;
 	text-align: right;
+	/* Centered vertically when the English (or Analysis) makes the row
+	   taller; the cell itself still fills the row, so the whole height is
+	   clickable and the indent guides run top to bottom. */
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
 }
 .hda-view .hda-en {
 	/* Tight lines and margins so two lines of English fit inside a one-line

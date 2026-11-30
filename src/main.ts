@@ -212,7 +212,7 @@ export default class HebrewDAPlugin extends Plugin {
 				if (file) { count++; first ??= file; }
 			} catch (err) {
 				console.error(`Hebrew DA: import of ${f.name} failed`, err);
-				new Notice(`Couldn't import ${f.name}: ${err instanceof Error ? err.message : err}`, 10000);
+				new Notice(`Couldn’t import ${f.name}: ${err instanceof Error ? err.message : err}`, 10000);
 			}
 		}
 		if (count) new Notice(`Imported ${count} workbook${count === 1 ? "" : "s"}.`);
@@ -222,7 +222,7 @@ export default class HebrewDAPlugin extends Plugin {
 	private async createFile(title: string, folder: string, data: HdaData): Promise<TFile | null> {
 		folder = folder ? normalizePath(folder) : "";
 		if (folder && !this.app.vault.getAbstractFileByPath(folder)) {
-			try { await this.app.vault.createFolder(folder); } catch (err) { console.error("Hebrew DA: couldn't create folder", err); }
+			try { await this.app.vault.createFolder(folder); } catch (err) { console.error("Hebrew DA: couldn’t create folder", err); }
 		}
 		const base = `${folder ? folder + "/" : ""}${title}`;
 		let path = normalizePath(`${base}.${EXTENSION}`);
@@ -230,8 +230,8 @@ export default class HebrewDAPlugin extends Plugin {
 		try {
 			return await this.app.vault.create(path, JSON.stringify({ ...data, timestamp: new Date().toISOString() }, null, 2));
 		} catch (err) {
-			console.error("Hebrew DA: couldn't create file", err);
-			new Notice("Couldn't create the Hebrew DA file.");
+			console.error("Hebrew DA: couldn’t create file", err);
+			new Notice("Couldn’t create the Hebrew DA file.");
 			return null;
 		}
 	}
@@ -248,7 +248,7 @@ class HdaSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Color theme")
-			.setDesc("Standard is the tool's own palette (the same as DA-Tool's); Theme follows your Obsidian theme. Each scheme has a light and a dark version (see Light / dark mode below).")
+			.setDesc("Standard is the tool’s own palette (the same as DA-Tool’s); Theme follows your Obsidian theme. Each scheme has a light and a dark version (see Light / dark mode below).")
 			.addDropdown(d => {
 				for (const t of COLOR_THEMES) d.addOption(t.id, t.label);
 				d.setValue(s.colorTheme).onChange(async v => { s.colorTheme = v; await save(); });
@@ -256,7 +256,7 @@ class HdaSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Light / dark mode")
-			.setDesc("Auto follows Obsidian's own mode.")
+			.setDesc("Auto follows Obsidian’s own mode.")
 			.addDropdown(d => {
 				d.addOption("auto", "Auto (follow Obsidian)").addOption("light", "Light").addOption("dark", "Dark");
 				d.setValue(s.mode).onChange(async v => { s.mode = v as HdaSettings["mode"]; await save(); });
@@ -288,7 +288,7 @@ class HdaSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Indent guides")
-			.setDesc("Faint lines marking each level's column (also the Guides button).")
+			.setDesc("Faint lines marking each level’s column (also the Guides button).")
 			.addToggle(t => t.setValue(s.showGuides).onChange(async v => { s.showGuides = v; await save(); }));
 	}
 }

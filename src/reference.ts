@@ -144,8 +144,8 @@ export const METHOD_INSTRUCTIONS: InstructionBlock[] = [
 			{ title: "Divide the text into clauses.", sub: ["Put purpose or appositional phrases on their own line when it helps. Press Enter in a Hebrew cell to split a clause there."] },
 			{ title: "Record the conjunction (or Ø for asyndeton) at the start of each clause." },
 			{ title: "Identify the predicate pattern.", sub: ["e.g. wayyiqtol, weyiqtol, weqatal, we(X)-qatal, we(X)-yiqtol, SNC."] },
-			{ title: "Identify the text type: Hx or Dx.", sub: ["Set it with the clause's level badge: Hx levels are narrative, Dx levels are speech."] },
-			{ title: "Describe each clause's function relative to its neighbours.", sub: ["Unmarked = mainline; marked = antecedent or offline/background information. The 📖 button opens the matching part of the Function of Communication chart."] },
+			{ title: "Identify the text type: Hx or Dx.", sub: ["Set it with the clause’s level badge: Hx levels are narrative, Dx levels are speech."] },
+			{ title: "Describe each clause’s function relative to its neighbours.", sub: ["Unmarked = mainline; marked = antecedent or offline/background information. The 📖 button opens the matching part of the Function of Communication chart."] },
 			{ title: "Note discourse markers.", sub: ["הנה, ועתה, casus pendens, embedded direct speech (primary/secondary), and the macro-syntactic markers ויהי / והיה introducing a protasis–apodosis."] },
 			{ title: "Define the external and internal boundaries of the unit." },
 		],
@@ -174,26 +174,26 @@ export const METHOD_INSTRUCTIONS: InstructionBlock[] = [
 export const TOOL_HELP: { h: string; items: string[] }[] = [
 	{ h: "Getting text in", items: [
 		"Paste the Hebrew into the sidebar and click <b>Insert</b>: one clause per line. Leading verse numbers are picked up; if the passage has a reference (e.g. Genesis 3:1-6), verses are numbered from the sof pasuq (׃).",
-		"To fill in the English, paste several lines into a clause's English cell: they fill that clause and the ones below it, one line each.",
+		"To fill in the English, paste several lines into a clause’s English cell: they fill that clause and the ones below it, one line each.",
 		"<b>Import Excel workbook</b> (command palette) converts your old .xlsm DA worksheets.",
 	] },
 	{ h: "Editing clauses", items: [
 		"<kbd>Enter</kbd> in a Hebrew cell splits the clause at the cursor; <kbd>Backspace</kbd> at the start of a clause joins it to the one above.",
 		"<kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> indent / outdent a clause (the Hebrew from the right, the English from the left). With several clauses selected, all of them move.",
-		"Click a clause's level badge to set its level (Hx or Dx, mainline or offline). The level is a label only; it doesn't change the indent.",
+		"Click a clause’s level badge to set its level (Hx or Dx, mainline or offline). The level is a label only; it doesn’t change the indent.",
 		"<kbd>Ctrl+↑</kbd> / <kbd>Ctrl+↓</kbd> go to the clause above/below; <kbd>Alt+↑</kbd> / <kbd>Alt+↓</kbd> move the clause up/down.",
 		"Click a verse label to select a clause (<kbd>Shift</kbd>/<kbd>Ctrl</kbd>-click for several); double-click it to set the verse number. <kbd>Delete</kbd> removes the selected clauses.",
 	] },
 	{ h: "Analysis columns", items: [
 		"Conj is a plain text box that types Hebrew phonetically: <kbd>a</kbd>א <kbd>b</kbd>ב <kbd>g</kbd>ג <kbd>d</kbd>ד <kbd>h</kbd>ה <kbd>w</kbd>/<kbd>v</kbd>ו <kbd>z</kbd>ז <kbd>x</kbd>ח <kbd>T</kbd>ט <kbd>y</kbd>/<kbd>i</kbd>י <kbd>k</kbd>כ <kbd>l</kbd>ל <kbd>m</kbd>מ <kbd>n</kbd>נ <kbd>S</kbd>ס <kbd>e</kbd>/<kbd>o</kbd>ע <kbd>p</kbd>/<kbd>f</kbd>פ <kbd>c</kbd>צ <kbd>q</kbd>ק <kbd>r</kbd>ר <kbd>s</kbd>ש <kbd>t</kbd>ת, <kbd>0</kbd> = Ø (asyndeton; an empty Conj box also offers Ø to click), <kbd>-</kbd> = maqaf. Final forms (ך ם ן ף ץ) are added automatically at the end of a word. e.g. <kbd>asr</kbd> → אשר, <kbd>ky</kbd> → כי, <kbd>pn</kbd> → פן.",
 		"Predicate Pattern offers the standard patterns as you type, but accepts anything you write.",
-		"📖 (top right) opens the Function of Communication chart at the section for the clause you last clicked in, using its pattern and text type. Click a function there to add it to that clause's Discourse Analysis.",
+		"📖 (top right) opens the Function of Communication chart at the section for the clause you last clicked in, using its pattern and text type. Click a function there to add it to that clause’s Discourse Analysis.",
 	] },
 	{ h: "Story tab", items: [
-		"The <b>Story</b> tab lays the passage's plot out as blocks on a canvas. Each block has its verses, a title, a teaching point under the title, its function (rising action, climax…), and boxes for characters, location, time and imagery.",
+		"The <b>Story</b> tab lays the passage’s plot out as blocks on a canvas. Each block has its verses, a title, a teaching point under the title, its function (rising action, climax…), and boxes for characters, location, time and imagery.",
 		"<b>+ Block</b> adds a block to the right of the selected one; double-clicking the canvas adds one there. Drag a block by its header to move it, and its bottom-right corner to make it wider.",
-		"Drag from one of the dots on a block's edges to another block to draw an arrow. Click an arrow to select it, double-click it to give it a label, right-click to reverse or delete it. <kbd>Delete</kbd> removes the selected block or arrow.",
-		"Function: type your own, or pick one from the block's ▾ menu; the block is colored by its function. <kbd>Enter</kbd> moves from verses to function to title; in the teaching point and the boxes below it, <kbd>Enter</kbd> starts a new line and <kbd>Ctrl+Enter</kbd> moves on.",
+		"Drag from one of the dots on a block’s edges to another block to draw an arrow. Click an arrow to select it, double-click it to give it a label, right-click to reverse or delete it. <kbd>Delete</kbd> removes the selected block or arrow.",
+		"Function: type your own, or pick one from the block’s ▾ menu; the block is colored by its function. <kbd>Enter</kbd> moves from verses to function to title; in the teaching point and the boxes below it, <kbd>Enter</kbd> starts a new line and <kbd>Ctrl+Enter</kbd> moves on.",
 		"Drag the empty canvas to move the view (it has no edges, so the blocks can be brought anywhere at any zoom); the mouse wheel moves it too, <kbd>Shift</kbd>+wheel sideways. <kbd>Ctrl</kbd>+scroll zooms around the pointer; <b>Fit</b> shows every block. 📷 on this tab saves a PNG of the whole story chart.",
 	] },
 	{ h: "View", items: [

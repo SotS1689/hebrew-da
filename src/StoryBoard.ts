@@ -1,4 +1,5 @@
 import { Menu } from "obsidian";
+import { enableCurlyQuotes } from "./smartQuotes";
 import {
 	STORY_BLOCK_WIDTH, STORY_FIELDS, STORY_FIELD_NAMES, STORY_FUNCTIONS, StoryBlock, StoryData, StoryLink,
 	newId, newStoryBlock, storyFunctionIndex,
@@ -150,6 +151,7 @@ export class StoryBoard {
 			// The block may have grown; arrows follow its edges.
 			this.drawLinks();
 		});
+		if (key !== "verses") enableCurlyQuotes(el);
 		el.addEventListener("keydown", e => {
 			// One-line fields: Enter moves on instead of breaking the line.
 			if (e.key === "Enter" && (key === "verses" || key === "fn" || key === "title" || e.ctrlKey)) {
@@ -443,6 +445,7 @@ export class StoryBoard {
 		lab.empty();
 		lab.removeClass("is-placeholder");
 		const input = lab.createEl("input", { cls: "hds-link-input", attr: { type: "text", placeholder: "label", dir: "auto" } });
+		enableCurlyQuotes(input);
 		input.value = link.label;
 		input.focus();
 		input.select();

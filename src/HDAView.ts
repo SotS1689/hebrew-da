@@ -6,6 +6,7 @@ import {
 	referenceSectionFor, splitPasted, startVerseOf, textType, toHebrewConj,
 } from "./model";
 import { StoryBoard } from "./StoryBoard";
+import { enableCurlyQuotes } from "./smartQuotes";
 import { FUNCTION_SECTIONS, InstructionBlock, METHOD_INSTRUCTIONS, TOOL_HELP } from "./reference";
 
 export const VIEW_TYPE_HDA = "hebrew-da-view";
@@ -274,7 +275,7 @@ export class HDAView extends TextFileView {
 				console.error("Hebrew DA: failed to parse file contents.", e);
 				// Keep the damaged text untouched rather than overwrite it.
 				this.unreadableData = text;
-				new Notice(`Hebrew DA couldn't read "${this.file?.name ?? "this file"}". It has been left unchanged; edits made here won't be saved until it's fixed.`, 12000);
+				new Notice(`Hebrew DA couldn’t read “${this.file?.name ?? "this file"}”. It has been left unchanged; edits made here won’t be saved until it’s fixed.`, 12000);
 			}
 		}
 		this.doc = normalizeData(parsed);
@@ -421,7 +422,7 @@ export class HDAView extends TextFileView {
 			void this.save();
 			new Notice("Saved");
 		});
-		this.button(right, "📖", "da-btn", "Function of Communication (opens at the section for the clause you're working in)", () => this.openReferenceForCurrent());
+		this.button(right, "📖", "da-btn", "Function of Communication (opens at the section for the clause you’re working in)", () => this.openReferenceForCurrent());
 		this.button(right, "📷", "da-btn", "Export PNG of the current tab", () => { void this.exportPng(); });
 		// Color theme and light/dark are in Settings, as in DA-Tool.
 		this.button(right, "⚙️", "da-btn", "Settings (color theme, light/dark, UI size, Hebrew font)", () => {
@@ -443,7 +444,7 @@ export class HDAView extends TextFileView {
 		this.supportCallout = supportWrap.createDiv({ cls: "da-support-callout", attr: { role: "dialog", "aria-label": "Support this project" } });
 		this.supportCallout.createDiv({ cls: "da-support-callout-arrow" });
 		this.supportCallout.createEl("p", { cls: "da-support-callout-title", text: "A quick note —" });
-		this.supportCallout.createEl("p", { cls: "da-support-callout-body", text: "This project is built and maintained in spare time so that pastors, students, and anyone working through the Hebrew text can use it for free. If it's been a help to you, would you consider supporting it? Every bit keeps it running for the next person too." });
+		this.supportCallout.createEl("p", { cls: "da-support-callout-body", text: "This project is built and maintained in spare time so that pastors, students, and anyone working through the Hebrew text can use it for free. If it’s been a help to you, would you consider supporting it? Every bit keeps it running for the next person too." });
 		const supportActions = this.supportCallout.createDiv({ cls: "da-support-callout-actions" });
 		supportActions.createEl("button", { cls: "da-support-callout-btn da-support-callout-btn-primary", text: "Yes" }).addEventListener("click", () => {
 			window.open(SUPPORT_URL, "_blank");
@@ -451,7 +452,7 @@ export class HDAView extends TextFileView {
 			this.dismissSupportCallout("acted");
 		});
 		supportActions.createEl("button", { cls: "da-support-callout-btn da-support-callout-btn-secondary", text: "Maybe later" }).addEventListener("click", () => this.dismissSupportCallout("later"));
-		supportActions.createEl("button", { cls: "da-support-callout-btn da-support-callout-btn-text", text: "Don't ask again" }).addEventListener("click", () => this.dismissSupportCallout("forever"));
+		supportActions.createEl("button", { cls: "da-support-callout-btn da-support-callout-btn-text", text: "Don’t ask again" }).addEventListener("click", () => this.dismissSupportCallout("forever"));
 		// Clicking anywhere else just closes the callout (not a "Maybe later").
 		this.registerDomEvent(document, "mousedown", (e: MouseEvent) => {
 			if (this.supportCallout?.classList.contains("da-open") && !supportWrap.contains(e.target as Node)) this.supportCallout.removeClass("da-open");
@@ -545,7 +546,7 @@ export class HDAView extends TextFileView {
 			}
 		}
 		const lines = legend.createDiv({ cls: "hda-legend-lines" });
-		lines.setText("Click a clause's badge to set its level; Tab / Shift+Tab indents it.");
+		lines.setText("Click a clause’s badge to set its level; Tab / Shift+Tab indents it.");
 
 		const storySide = side.createDiv({ cls: "hda-legend hda-side-story" });
 		storySide.createEl("h2", { cls: "da-section-title", text: "Functions" });
@@ -554,13 +555,13 @@ export class HDAView extends TextFileView {
 			item.createSpan({ cls: "hds-swatch", attr: { style: `background: var(--hds-fn-${i})` } });
 			item.createSpan({ text: f.value });
 		});
-		storySide.createDiv({ cls: "hda-legend-lines", text: "Type any function, or pick one from a block's ▾. The block's color follows it." });
+		storySide.createDiv({ cls: "hda-legend-lines", text: "Type any function, or pick one from a block’s ▾. The block’s color follows it." });
 		storySide.createEl("h2", { cls: "da-section-title hda-section-gap", text: "Canvas" });
 		const tips = storySide.createEl("ul", { cls: "hds-tips" });
 		for (const t of [
 			"Double-click the canvas to add a block there.",
 			"Drag a block by its header; drag the corner to resize it.",
-			"Drag from a dot on a block's edge to another block to connect them.",
+			"Drag from a dot on a block’s edge to another block to connect them.",
 			"Click an arrow to select it; double-click to label it; right-click for more.",
 			"Delete removes the selected block or arrow. Drag the background to pan.",
 		]) tips.createEl("li", { text: t });
@@ -610,7 +611,7 @@ export class HDAView extends TextFileView {
 
 	private saveSettingsAndRefresh(): void {
 		this.plugin.saveSettings()
-			.catch(err => { console.error("Hebrew DA: couldn't save settings", err); new Notice("Couldn't save the Hebrew DA settings."); })
+			.catch(err => { console.error("Hebrew DA: couldn’t save settings", err); new Notice("Couldn’t save the Hebrew DA settings."); })
 			.finally(() => this.plugin.refreshAllViews());
 	}
 
@@ -747,6 +748,7 @@ export class HDAView extends TextFileView {
 			el.toggleClass("hda-empty", !c[field]);
 			this.typed();
 		});
+		if (field !== "he") enableCurlyQuotes(el);
 		el.addEventListener("keydown", e => this.onCellKey(e, c.id, field, el));
 		el.addEventListener("paste", e => this.onCellPaste(e, c.id, field, el));
 		el.toggleClass("hda-empty", !c[field]);
@@ -1496,7 +1498,7 @@ export class HDAView extends TextFileView {
 			if (clause) {
 				const note = body.createDiv({ cls: "hda-ref-note" });
 				note.createSpan({ text: `Clause ${label || this.indexOf(clause.id) + 1} · ${textType(clause.depth)} · ${clause.pattern || "no pattern yet"}. ` });
-				note.createSpan({ cls: "hda-ref-note-hint", text: "Click a function to add it to this clause's Discourse Analysis." });
+				note.createSpan({ cls: "hda-ref-note-hint", text: "Click a function to add it to this clause’s Discourse Analysis." });
 				if (sectionId && sectionId.endsWith("-dx") && clause.depth === 0) {
 					note.createDiv({ cls: "hda-ref-note-hint", text: "This pattern has no narrative (Hx) section in the chart, so its direct-speech section is shown." });
 				}
@@ -1517,7 +1519,7 @@ export class HDAView extends TextFileView {
 							const li = list.createEl("li", { text: item });
 							if (clause) {
 								li.addClass("is-clickable");
-								li.setAttr("title", "Add to this clause's Discourse Analysis");
+								li.setAttr("title", "Add to this clause’s Discourse Analysis");
 								li.addEventListener("click", () => {
 									close();
 									this.change(() => { clause.notes = clause.notes.trim() ? `${clause.notes.trim()}; ${item}` : item; });

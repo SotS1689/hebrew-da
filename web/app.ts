@@ -124,8 +124,8 @@ async function openFiles(files: File[]): Promise<void> {
 		}
 		if (files.length > 1) new Notice("Only the first file was opened; the web version holds one analysis at a time.", 8000);
 	} catch (err) {
-		console.error("Hebrew DA: couldn't open", f.name, err);
-		new Notice(`Couldn't open ${f.name}: ${err instanceof Error ? err.message : err}`, 10000);
+		console.error("Hebrew DA: couldn’t open", f.name, err);
+		new Notice(`Couldn’t open ${f.name}: ${err instanceof Error ? err.message : err}`, 10000);
 	}
 }
 
@@ -148,7 +148,7 @@ function replacing(action: () => void): void {
 	const doc = (view as any).doc as HdaData;
 	const empty = !doc.clauses.length && !doc.story?.blocks?.length && !doc.passage;
 	if (empty) { action(); return; }
-	new ConfirmReplace("This replaces the analysis open here. It isn't kept anywhere else unless you've downloaded it.", action).open();
+	new ConfirmReplace("This replaces the analysis open here. It isn’t kept anywhere else unless you’ve downloaded it.", action).open();
 }
 
 // Home link to taylordrummond.org, left of the logo and title (hidden in the installed app by web.css).
