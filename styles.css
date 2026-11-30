@@ -1182,7 +1182,7 @@
 
 /* Verse label, with the clause's depth color as a stripe */
 .hda-view .hda-ref {
-	padding: 0.6em 0.3em 0.6em 0.55em;
+	padding: 0.3em 0.3em 0.3em 0.55em;
 	border-left: 3px solid var(--hda-d0);
 	color: var(--da-faint);
 	font-size: 0.8em;
@@ -1235,9 +1235,10 @@
 .hda-view .hda-he {
 	font-family: var(--hda-font-he);
 	font-size: calc(1em * var(--hda-he-scale));
-	line-height: 1.55;
-	padding-top: 0.25em;
-	padding-bottom: 0.25em;
+	/* Snug rows (more fit on screen) with room left for vowel points. */
+	line-height: 1.35;
+	padding-top: 0.08em;
+	padding-bottom: 0.08em;
 	text-align: right;
 	/* Centered vertically when the English (or Analysis) makes the row
 	   taller; the cell itself still fills the row, so the whole height is
@@ -1299,6 +1300,9 @@
 
 /* Level badge: Hx gray, Dx accent; offline is a lighter shade of the same */
 .hda-view .hda-level {
+	/* Obsidian gives every button a fixed height (--input-height); the
+	   badge is sized by its padding instead. */
+	height: auto;
 	align-self: center;
 	justify-self: center;
 	padding: 0.28em 0.55em;
@@ -1311,6 +1315,11 @@
 	line-height: 1.1;
 	white-space: nowrap;
 	text-align: center;
+}
+/* In the rows: 22px tall at 100% zoom (scales with zoom), leaving a clear gap between neighbouring badges. */
+.hda-view .hda-clause .hda-level {
+	padding-top: 0.39em;
+	padding-bottom: 0.39em;
 }
 .hda-view .hda-level.hda-d0:not(.hda-level-offline) { color: var(--da-surface); }
 .hda-view .hda-level.hda-d1 { background: var(--hda-d1); border-color: var(--hda-d1); }
@@ -1334,7 +1343,7 @@
 	min-width: 0;
 	height: auto;
 	margin: 0;
-	padding: 0.45em 0.45em;
+	padding: 0.15em 0.45em;
 	border: none;
 	border-radius: 0;
 	background: transparent;
@@ -1377,7 +1386,7 @@
 .hda-view input.hda-conj {
 	font-family: var(--hda-font-he);
 	font-size: 1.15em;
-	padding: 0.45em 0.1em;
+	padding: 0.1em 0.1em;
 	text-align: center;
 }
 .hda-view input.hda-input::placeholder {
