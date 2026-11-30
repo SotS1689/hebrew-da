@@ -1091,6 +1091,8 @@
 	flex: 1 1 0%;
 	min-width: 0;
 	overflow: auto;
+	/* No scroll anchoring: re-renders and focus changes must not nudge the view. */
+	overflow-anchor: none;
 	padding: 24px;
 	background: var(--da-bg);
 	outline: none;

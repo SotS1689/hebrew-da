@@ -316,6 +316,11 @@ export const CONJ_KEYMAP: Record<string, string> = {
 	c: "צ", q: "ק", r: "ר", s: "ש", t: "ת", "0": "Ø", "-": "־",
 };
 
+// Offered in an empty Conj box: one click (or ↓ Enter) records asyndeton.
+export const CONJ_SUGGESTIONS: { value: string; hint: string }[] = [
+	{ value: "Ø", hint: "asyndeton (no conjunction) · or type 0" },
+];
+
 const TO_FINAL: Record<string, string> = { "כ": "ך", "מ": "ם", "נ": "ן", "פ": "ף", "צ": "ץ" };
 const FROM_FINAL: Record<string, string> = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
 const HEBREW_LETTER = /[א-ת]/;

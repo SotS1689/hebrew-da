@@ -1,7 +1,7 @@
 import { addIcon, App, Menu, Modal, Notice, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import html2canvas from "html2canvas";
 import {
-	Clause, DEPTH_NAMES, HdaColumns, HdaData, HdaTab, STORY_FUNCTIONS, LINES, LINE_NAMES, Line, MAX_DEPTH, MAX_INDENT, PREDICATE_PATTERNS,
+	Clause, DEPTH_NAMES, HdaColumns, HdaData, HdaTab, STORY_FUNCTIONS, LINES, LINE_NAMES, Line, MAX_DEPTH, MAX_INDENT, PREDICATE_PATTERNS, CONJ_SUGGESTIONS,
 	computeLabels, depthLabel, emptyData, normalizeStory, inferVerses, levelLabel, newClause, normalizeData,
 	referenceSectionFor, splitPasted, startVerseOf, textType, toHebrewConj,
 } from "./model";
@@ -208,7 +208,8 @@ const TYPING_IDLE_MS = 1000;
 const BASE_FONT_PX = 15;
 
 interface SuggestState {
-	input: HTMLTextAreaElement;
+	input: HTMLTextAreaElement | HTMLInputElement;
+	field: "conj" | "pattern";
 	clauseId: string;
 	options: { value: string; hint?: string }[];
 	active: number;
@@ -627,6 +628,9 @@ export class HDAView extends TextFileView {
 			return;
 		}
 		const focus = this.captureFocus();
+		// Rebuilding empties the grid, which would reset the scroll position;
+		// keep it so the view only moves when the focused cell needs it.
+		const scrollTop = this.canvasEl.scrollTop, scrollLeft = this.canvasEl.scrollLeft;
 		const s = this.plugin.settings;
 		const cols = s.columns;
 		const zoom = this.doc.zoomLevel || 1;
@@ -684,6 +688,8 @@ export class HDAView extends TextFileView {
 			if (verseStart && i > 0) verseIndex++;
 			this.renderRow(grid, c, labels[i], verseStart, verseIndex % 2 === 1);
 		});
+		this.canvasEl.scrollTop = scrollTop;
+		this.canvasEl.scrollLeft = scrollLeft;
 		this.restoreFocus(focus);
 	}
 
@@ -751,6 +757,13 @@ export class HDAView extends TextFileView {
 	private conjInput(row: HTMLElement, c: Clause): void {
 		const input = row.createEl("input", { cls: "hda-input hda-conj", attr: { type: "text", dir: "rtl", lang: "he", "data-field": "conj", spellcheck: "false", autocomplete: "off", title: "Type phonetically: w=ו b=ב k=כ s=ש a=א e/o=ע 0=Ø (see ? for the full list)" } });
 		input.value = c.conj;
+		// While the box is empty, offer Ø (asyndeton) as a one-click choice.
+		const offerAsyndeton = () => {
+			if (!input.value) this.showSuggest(input, c.id, CONJ_SUGGESTIONS, false);
+			else if (this.suggest?.input === input) this.hideSuggest();
+		};
+		input.addEventListener("focus", offerAsyndeton);
+		input.addEventListener("blur", () => window.setTimeout(() => { if (this.suggest?.input === input) this.hideSuggest(); }, 120));
 		input.addEventListener("input", () => {
 			// Latin keys become Hebrew letters as you type (see CONJ_KEYMAP).
 			const hebrew = toHebrewConj(input.value);
@@ -762,8 +775,15 @@ export class HDAView extends TextFileView {
 			this.beginTyping();
 			c.conj = input.value;
 			this.typed();
+			offerAsyndeton();
 		});
 		input.addEventListener("keydown", e => {
+			const sg = this.suggest;
+			if (sg && sg.input === input) {
+				if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sg.active = 0; this.renderSuggest(); return; }
+				if ((e.key === "Enter" || e.key === "Tab") && sg.active >= 0 && !e.shiftKey) { e.preventDefault(); this.pickSuggestion(sg.active); return; }
+				if (e.key === "Escape") { e.preventDefault(); this.hideSuggest(); return; }
+			}
 			if (e.key === "Enter") {
 				e.preventDefault();
 				this.focusCell(c.id, this.plugin.settings.columns.pattern ? "pattern" : "he");
@@ -825,13 +845,33 @@ export class HDAView extends TextFileView {
 	private focusCell(id: string, field: Field, caret: number | "end" = "end"): void {
 		const el = this.cellEl(id, field);
 		if (!el) return;
-		el.focus();
+		el.focus({ preventScroll: true });
+		this.scrollIntoViewIfNeeded(el);
 		if (el.instanceOf(HTMLInputElement) || el.instanceOf(HTMLTextAreaElement)) {
 			const pos = caret === "end" ? el.value.length : caret;
 			el.setSelectionRange(pos, pos);
 		} else {
 			setCaret(el, caret === "end" ? Number.MAX_SAFE_INTEGER : caret);
 		}
+	}
+
+	// Scroll the canvas just enough to show the cell's row (below the sticky
+	// header); leave the view alone when it is already visible.
+	private scrollIntoViewIfNeeded(el: HTMLElement): void {
+		const canvas = this.canvasEl;
+		const target = el.closest<HTMLElement>(".hda-clause") ?? el;
+		const view = canvas.getBoundingClientRect();
+		const head = this.gridEl.querySelector<HTMLElement>(".hda-head")?.getBoundingClientRect();
+		const top = Math.max(view.top, head ? head.bottom : view.top);
+		const bottom = view.top + canvas.clientHeight;
+		const r = target.getBoundingClientRect();
+		const margin = 8;
+		if (r.top < top) canvas.scrollTop -= top - r.top + margin;
+		else if (r.bottom > bottom) canvas.scrollTop += Math.min(r.bottom - bottom + margin, r.top - top);
+		const cr = el.getBoundingClientRect();
+		const left = view.left, right = view.left + canvas.clientWidth;
+		if (cr.left < left) canvas.scrollLeft -= left - cr.left + margin;
+		else if (cr.right > right) canvas.scrollLeft += Math.min(cr.right - right + margin, cr.left - left);
 	}
 
 	// ---------- history ----------
@@ -1124,7 +1164,7 @@ export class HDAView extends TextFileView {
 
 	// ---------- suggestions for Conj / Pattern ----------
 
-	private showSuggest(input: HTMLTextAreaElement, clauseId: string, all: { value: string; hint?: string; keys?: string[] }[], typed: boolean): void {
+	private showSuggest(input: HTMLTextAreaElement | HTMLInputElement, clauseId: string, all: { value: string; hint?: string; keys?: string[] }[], typed: boolean): void {
 		const q = input.value.trim().toLowerCase();
 		let options = all;
 		if (typed && q) {
@@ -1135,7 +1175,8 @@ export class HDAView extends TextFileView {
 		}
 		if (!options.length) { this.hideSuggest(); return; }
 		const exact = options.findIndex(o => o.value === input.value);
-		this.suggest = { input, clauseId, options, active: typed && q ? 0 : exact, typed };
+		const field = input.dataset.field === "conj" ? "conj" : "pattern";
+		this.suggest = { input, field, clauseId, options, active: typed && q ? 0 : exact, typed };
 		this.renderSuggest();
 	}
 
@@ -1153,10 +1194,20 @@ export class HDAView extends TextFileView {
 		const r = s.input.getBoundingClientRect();
 		const host = this.contentEl.getBoundingClientRect();
 		el.style.left = `${r.left - host.left}px`;
-		el.style.top = `${r.bottom - host.top + 2}px`;
 		el.style.minWidth = `${Math.max(r.width, 180)}px`;
 		el.show();
-		el.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
+		// Open below the box, or above it when there isn't room below.
+		const h = el.offsetHeight;
+		const below = host.bottom - r.bottom - 4;
+		const top = below < h && r.top - host.top > below ? r.top - host.top - h - 2 : r.bottom - host.top + 2;
+		el.style.top = `${top}px`;
+		// Keep the highlighted choice visible by scrolling the list only
+		// (scrollIntoView would scroll the page and the table too).
+		const active = el.querySelector<HTMLElement>(".is-active");
+		if (active) {
+			if (active.offsetTop < el.scrollTop) el.scrollTop = active.offsetTop;
+			else if (active.offsetTop + active.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = active.offsetTop + active.offsetHeight - el.clientHeight;
+		}
 	}
 
 	private hideSuggest(): void {
@@ -1171,6 +1222,11 @@ export class HDAView extends TextFileView {
 		const c = this.doc.clauses[this.indexOf(s.clauseId)];
 		this.hideSuggest();
 		if (!c || value === undefined) return;
+		if (s.field === "conj") {
+			if (c.conj !== value) this.change(() => { c.conj = value; });
+			this.focusCell(c.id, this.plugin.settings.columns.pattern ? "pattern" : "he");
+			return;
+		}
 		if (c.pattern !== value) this.change(() => { c.pattern = value; });
 		this.focusCell(c.id, this.plugin.settings.columns.notes ? "notes" : "he");
 	}
