@@ -1183,6 +1183,9 @@
 /* Verse label, with the clause's depth color as a stripe */
 .hda-view .hda-ref {
 	padding: 0.3em 0.3em 0.3em 0.55em;
+	/* Label centered vertically; the cell still fills the row so the stripe does too. */
+	display: flex;
+	align-items: center;
 	border-left: 3px solid var(--hda-d0);
 	color: var(--da-faint);
 	font-size: 0.8em;

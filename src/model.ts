@@ -241,13 +241,20 @@ function letterFor(i: number): string {
 
 // "3a", "3b"... for clauses of a verse with several clauses; just "4" for a
 // one-clause verse; blank before the first verse number.
-export function computeLabels(clauses: Clause[]): string[] {
+export function computeLabels(clauses: Clause[], startVerse: number | null = null): string[] {
 	const labels: string[] = new Array(clauses.length).fill("");
 	let i = 0;
 	while (i < clauses.length) {
-		const verse = clauses[i].verse;
 		let j = i + 1;
 		while (j < clauses.length && !clauses[j].verse) j++;
+		let verse = clauses[i].verse;
+		if (!verse && i === 0) {
+			// The first group may lack a verse number: count back from the next
+			// verse's number, else use the passage's first verse.
+			const next = j < clauses.length ? parseInt(clauses[j].verse, 10) : NaN;
+			if (!isNaN(next) && next > 1) verse = String(next - 1);
+			else if (startVerse !== null) verse = String(startVerse);
+		}
 		if (verse) {
 			const n = j - i;
 			for (let k = i; k < j; k++) labels[k] = n === 1 ? verse : verse + letterFor(k - i);

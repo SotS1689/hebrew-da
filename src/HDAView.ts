@@ -682,7 +682,7 @@ export class HDAView extends TextFileView {
 
 		// Clauses of one verse are banded together (alternate verses shaded,
 		// a rule between verses, none between a verse's clauses).
-		const labels = computeLabels(this.doc.clauses);
+		const labels = computeLabels(this.doc.clauses, startVerseOf(this.doc.passage));
 		let verseIndex = 0;
 		this.doc.clauses.forEach((c, i) => {
 			const verseStart = i === 0 || !!c.verse;
@@ -1506,7 +1506,7 @@ export class HDAView extends TextFileView {
 
 	openReference(sectionId: string | null, clauseId: string | null): void {
 		const clause = clauseId ? this.doc.clauses[this.indexOf(clauseId)] : null;
-		const label = clause ? computeLabels(this.doc.clauses)[this.indexOf(clause.id)] : "";
+		const label = clause ? computeLabels(this.doc.clauses, startVerseOf(this.doc.passage))[this.indexOf(clause.id)] : "";
 		this.openModal("Function of Communication", "hda-modal-ref", (body, close) => {
 			if (clause) {
 				const note = body.createDiv({ cls: "hda-ref-note" });
