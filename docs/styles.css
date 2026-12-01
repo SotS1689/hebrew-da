@@ -2075,3 +2075,27 @@
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='52' text-anchor='middle' dominant-baseline='central' font-size='90' font-weight='bold' font-family='SBL Hebrew, Times New Roman, serif'%3E%D7%95%3C/text%3E%3C/svg%3E") center / contain no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='52' text-anchor='middle' dominant-baseline='central' font-size='90' font-weight='bold' font-family='SBL Hebrew, Times New Roman, serif'%3E%D7%95%3C/text%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* Alignment guides while dragging a block. */
+.hda-view .hds-guide {
+	stroke: var(--da-accent);
+	stroke-width: 1px;
+	stroke-dasharray: 4 3;
+	pointer-events: none;
+}
+/* The side where a dragged connection will land. */
+.hda-view .hds-block[data-drop-side="top"] .hds-port-top,
+.hda-view .hds-block[data-drop-side="bottom"] .hds-port-bottom,
+.hda-view .hds-block[data-drop-side="left"] .hds-port-left,
+.hda-view .hds-block[data-drop-side="right"] .hds-port-right { opacity: 1; background: var(--da-accent); }
+
+/* Drag handles on the ends of a selected arrow. */
+.hda-view .hds-link-end {
+	fill: var(--da-surface);
+	stroke: var(--da-accent);
+	stroke-width: 2px;
+	cursor: grab;
+	pointer-events: all;
+}
+.hda-view .hds-link-end:hover { fill: var(--da-accent); }
+.hda-view .hds-exporting .hds-link-end { display: none; }

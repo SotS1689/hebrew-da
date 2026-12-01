@@ -30,6 +30,7 @@ const PLANE_MARGIN = 400;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 type Side = "left" | "right" | "top" | "bottom";
+interface Guide { vertical: boolean; pos: number; from: number; to: number }
 
 function snap(v: number): number {
 	return Math.round(v / GRID) * GRID;
@@ -48,8 +49,11 @@ export class StoryBoard {
 	private selectedLink: string | null = null;
 	// Drag of a block, a resize handle, a new connection, or the background.
 	private drag: {
-		kind: "move" | "resize" | "connect" | "pan";
+		kind: "move" | "resize" | "connect" | "pan" | "relink";
+			linkId?: string;
+			end?: "from" | "to";
 		id?: string;
+		side?: Side;
 		startX: number; startY: number;
 		origX: number; origY: number; origW: number;
 		moved: boolean;
@@ -61,6 +65,11 @@ export class StoryBoard {
 	private emptyEl: HTMLElement | null = null;
 	private wheelTimer: number | null = null;
 	private dropTarget: string | null = null;
+	private dropSide: Side | null = null;
+	// While an end of a selected arrow is being dragged to another side.
+	private relink: { id: string; end: "from" | "to"; side: Side } | null = null;
+	// Alignment guide lines shown while dragging, in unzoomed canvas units.
+	private guides: Guide[] = [];
 
 	constructor(parent: HTMLElement, private host: StoryHost) {
 		this.el = parent.createDiv({ cls: "hds-board" });
@@ -233,7 +242,8 @@ export class StoryBoard {
 		for (const link of this.data.links) {
 			const a = rects.get(link.from), b = rects.get(link.to);
 			if (!a || !b) continue;
-			const { d, mid } = this.route(a, b);
+			const rl = this.relink && this.relink.id === link.id ? this.relink : null;
+			const { d, mid, p1, p2 } = this.route(a, b, rl?.end === "from" ? rl.side : link.fromSide, rl?.end === "to" ? rl.side : link.toSide);
 			const selected = link.id === this.selectedLink;
 			const hit = this.el.doc.createElementNS(SVG_NS, "path");
 			hit.setAttribute("d", d);
@@ -246,6 +256,21 @@ export class StoryBoard {
 			path.style.strokeWidth = `${Math.max(1, 1.6 * z)}px`;
 			svg.appendChild(path);
 			svg.appendChild(hit);
+			if (selected) {
+				for (const [end, p] of [["from", p1], ["to", p2]] as const) {
+					const h = this.el.doc.createElementNS(SVG_NS, "circle");
+					h.setAttribute("class", "hds-link-end");
+					h.setAttribute("cx", `${p.x}`);
+					h.setAttribute("cy", `${p.y}`);
+					h.setAttribute("r", "6");
+					h.dataset.linkId = link.id;
+					h.dataset.end = end;
+					const tip = this.el.doc.createElementNS(SVG_NS, "title");
+					tip.textContent = "Drag to attach to another side";
+					h.appendChild(tip);
+					svg.appendChild(h);
+				}
+			}
 
 			if (link.label || selected) {
 				const lab = this.labelsEl.createDiv({ cls: "hds-link-label" + (selected ? " is-selected" : "") + (link.label ? "" : " is-placeholder"), text: link.label || "label…", attr: { "data-link-id": link.id, title: "Double-click to edit the label" } });
@@ -253,11 +278,21 @@ export class StoryBoard {
 				lab.style.top = `${mid.y}px`;
 			}
 		}
+		for (const g of this.guides) {
+			const line = this.el.doc.createElementNS(SVG_NS, "line");
+			line.setAttribute("class", "hds-guide");
+			const [a1, a2, b1, b2] = g.vertical ? ["x1", "x2", "y1", "y2"] : ["y1", "y2", "x1", "x2"];
+			line.setAttribute(a1, `${g.pos * z}`);
+			line.setAttribute(a2, `${g.pos * z}`);
+			line.setAttribute(b1, `${g.from * z}`);
+			line.setAttribute(b2, `${g.to * z}`);
+			svg.appendChild(line);
+		}
 		this.sizePlane(rects);
 	}
 
 	// A curve from the side of `a` facing `b` to the side of `b` facing `a`.
-	private route(a: DOMRect, b: DOMRect): { d: string; mid: { x: number; y: number } } {
+	private route(a: DOMRect, b: DOMRect, fromSide?: Side, toSide?: Side): { d: string; mid: { x: number; y: number }; p1: { x: number; y: number }; p2: { x: number; y: number } } {
 		const ac = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
 		const bc = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 		const dx = bc.x - ac.x, dy = bc.y - ac.y;
@@ -266,6 +301,8 @@ export class StoryBoard {
 		let s: Side, t: Side;
 		if (horizontal) { s = dx >= 0 ? "right" : "left"; t = dx >= 0 ? "left" : "right"; }
 		else { s = dy >= 0 ? "bottom" : "top"; t = dy >= 0 ? "top" : "bottom"; }
+		if (fromSide) s = fromSide;
+		if (toSide) t = toSide;
 		const p1 = this.anchor(a, s), p2 = this.anchor(b, t);
 		const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
 		const k = Math.max(30, Math.min(140, dist * 0.45));
@@ -273,7 +310,7 @@ export class StoryBoard {
 		const d = `M ${p1.x} ${p1.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
 		// Point at t = 0.5 on the cubic.
 		const mid = { x: (p1.x + 3 * c1.x + 3 * c2.x + p2.x) / 8, y: (p1.y + 3 * c1.y + 3 * c2.y + p2.y) / 8 };
-		return { d, mid };
+		return { d, mid, p1, p2 };
 	}
 
 	private anchor(r: DOMRect, side: Side): { x: number; y: number } {
@@ -346,11 +383,17 @@ export class StoryBoard {
 		});
 	}
 
-	private connect(from: string, to: string): void {
+	private connect(from: string, to: string, fromSide?: Side, toSide?: Side): void {
 		if (from === to) return;
 		const existing = this.data.links.find(l => l.from === from && l.to === to);
-		if (existing) { this.selectLink(existing.id); return; }
+		if (existing) {
+			this.host.change(() => { existing.fromSide = fromSide; existing.toSide = toSide; });
+			this.selectLink(existing.id);
+			return;
+		}
 		const link: StoryLink = { id: newId(), from, to, label: "" };
+		if (fromSide) link.fromSide = fromSide;
+		if (toSide) link.toSide = toSide;
 		this.host.change(() => {
 			// Connecting the other way round replaces the opposite arrow.
 			this.data.links = this.data.links.filter(l => !(l.from === to && l.to === from));
@@ -428,7 +471,8 @@ export class StoryBoard {
 		if (!link) return;
 		const menu = new Menu();
 		menu.addItem(item => item.setTitle(link.label ? "Edit label" : "Add label").onClick(() => this.editLinkLabel(id)));
-		menu.addItem(item => item.setTitle("Reverse direction").onClick(() => this.host.change(() => { [link.from, link.to] = [link.to, link.from]; })));
+		menu.addItem(item => item.setTitle("Reverse direction").onClick(() => this.host.change(() => { [link.from, link.to] = [link.to, link.from]; [link.fromSide, link.toSide] = [link.toSide, link.fromSide]; })));
+		if (link.fromSide || link.toSide) menu.addItem(item => item.setTitle("Automatic sides").onClick(() => this.host.change(() => { delete link.fromSide; delete link.toSide; })));
 		menu.addSeparator();
 		menu.addItem(item => item.setTitle("Delete connection").onClick(() => this.deleteLink(id)));
 		menu.showAtMouseEvent(e);
@@ -677,6 +721,21 @@ export class StoryBoard {
 		const id = blockEl?.dataset.id;
 		const base = { startX: e.clientX, startY: e.clientY, origX: 0, origY: 0, origW: 0, moved: false };
 
+		const endEl = t as unknown as SVGElement;
+		if (endEl.classList?.contains("hds-link-end")) {
+			const lk = this.data.links.find(l => l.id === endEl.dataset.linkId);
+			const end = endEl.dataset.end as "from" | "to";
+			if (lk) {
+				e.preventDefault();
+				this.drag = { kind: "relink", id: end === "from" ? lk.from : lk.to, linkId: lk.id, end, ...base };
+				const doc0 = this.el.doc;
+				const move0 = (ev: MouseEvent) => this.onMouseMove(ev);
+				const up0 = (ev: MouseEvent) => { doc0.removeEventListener("mousemove", move0); doc0.removeEventListener("mouseup", up0); this.onMouseUp(ev); };
+				doc0.addEventListener("mousemove", move0);
+				doc0.addEventListener("mouseup", up0);
+				return;
+			}
+		}
 		const linkId = (t as unknown as SVGElement).dataset?.linkId ?? t.closest<HTMLElement>(".hds-link-label")?.dataset.linkId;
 		if (linkId && !t.closest("input")) {
 			e.preventDefault();
@@ -689,7 +748,8 @@ export class StoryBoard {
 			if (!b) return;
 			if (t.classList.contains("hds-port")) {
 				e.preventDefault();
-				this.drag = { kind: "connect", id, ...base };
+				const side = (["right", "bottom", "left", "top"] as Side[]).find(sd => t.classList.contains(`hds-port-${sd}`));
+				this.drag = { kind: "connect", id, side, ...base };
 				this.startGhost();
 			} else if (t.classList.contains("hds-resize")) {
 				e.preventDefault();
@@ -740,12 +800,24 @@ export class StoryBoard {
 		const el = d.id ? this.blockEl(d.id) : null;
 		if (!b || !el) return;
 		if (d.kind === "move") {
-			el.style.left = `${snap(d.origX + dx / z) * z}px`;
-			el.style.top = `${snap(d.origY + dy / z) * z}px`;
+			const p = this.alignedMove(d.id!, d.origX + dx / z, d.origY + dy / z, b.w, el.offsetHeight / z, e.altKey);
+			el.style.left = `${p.x * z}px`;
+			el.style.top = `${p.y * z}px`;
+			this.guides = p.guides;
 			this.drawLinks();
 		} else if (d.kind === "resize") {
-			el.style.width = `${Math.max(MIN_WIDTH, snap(d.origW + dx / z)) * z}px`;
+			const r = this.alignedResize(d.id!, b.x, b.y, d.origW + dx / z, el.offsetHeight / z, e.altKey);
+			el.style.width = `${r.w * z}px`;
+			this.guides = r.guides;
 			this.drawLinks();
+		} else if (d.kind === "relink") {
+			const r = el.getBoundingClientRect();
+			const fx = (e.clientX - r.left - r.width / 2) / r.width, fy = (e.clientY - r.top - r.height / 2) / r.height;
+			const side: Side = Math.abs(fx) > Math.abs(fy) ? (fx < 0 ? "left" : "right") : (fy < 0 ? "top" : "bottom");
+			if (!this.relink || this.relink.side !== side) {
+				this.relink = { id: d.linkId!, end: d.end!, side };
+				this.drawLinks();
+			}
 		} else if (d.kind === "connect") {
 			this.updateGhost(el, e);
 		}
@@ -759,24 +831,95 @@ export class StoryBoard {
 		const z = this.zoom;
 		const b = d.id ? this.block(d.id) : undefined;
 		const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
+		if (d.kind === "relink") {
+			const rl = this.relink;
+			this.relink = null;
+			const lk = this.data.links.find(l => l.id === d.linkId);
+			if (lk && rl) {
+				const key = rl.end === "from" ? "fromSide" : "toSide";
+				if (lk[key] !== rl.side) this.host.change(() => { lk[key] = rl.side; });
+				else this.drawLinks();
+			} else this.drawLinks();
+			return;
+		}
 		if (d.kind === "connect") {
-			const target = this.dropTarget;
+			const target = this.dropTarget, toSide = this.dropSide;
 			this.endGhost();
-			if (b && target) this.connect(b.id, target);
+			if (b && target) this.connect(b.id, target, d.side, toSide ?? undefined);
 			return;
 		}
 		if (d.kind === "pan") {
 			if (d.moved) this.host.viewChanged();
 			return;
 		}
+		if (this.guides.length) { this.guides = []; this.drawLinks(); }
 		if (!d.moved || !b) return;
+		const hz = (this.blockEl(b.id)?.offsetHeight ?? 0) / z;
 		if (d.kind === "move") {
-			const x = snap(d.origX + dx / z), y = snap(d.origY + dy / z);
+			const p = this.alignedMove(b.id, d.origX + dx / z, d.origY + dy / z, b.w, hz, e.altKey);
+			const x = p.x, y = p.y;
 			if (x !== b.x || y !== b.y) this.host.change(() => { b.x = x; b.y = y; });
 		} else if (d.kind === "resize") {
-			const w = Math.max(MIN_WIDTH, snap(d.origW + dx / z));
+			const w = this.alignedResize(b.id, b.x, b.y, d.origW + dx / z, hz, e.altKey).w;
 			if (w !== b.w) this.host.change(() => { b.w = w; });
 		}
+	}
+
+	// ---------- alignment (snap to other blocks' edges and centers) ----------
+
+	private othersBox(id: string): { x: number; y: number; w: number; h: number }[] {
+		const z = this.zoom;
+		return this.data.blocks.filter(o => o.id !== id).map(o => ({ x: o.x, y: o.y, w: o.w, h: (this.blockEl(o.id)?.offsetHeight ?? 0) / z }));
+	}
+
+	// Pull a value onto the nearest candidate within the threshold.
+	private pull(mine: number[], theirs: number[], th: number): number | null {
+		let best: number | null = null;
+		for (const m of mine) for (const t of theirs) {
+			const dd = t - m;
+			if (Math.abs(dd) < th && (best === null || Math.abs(dd) < Math.abs(best))) best = dd;
+		}
+		return best;
+	}
+
+	// New position for a dragged block: the grid, then pulled onto nearby
+	// edges/centers of other blocks (hold Alt for the plain grid).
+	private alignedMove(id: string, rx: number, ry: number, w: number, h: number, off: boolean): { x: number; y: number; guides: Guide[] } {
+		let x = snap(rx), y = snap(ry);
+		const guides: Guide[] = [];
+		if (off) return { x, y, guides };
+		const th = 8 / this.zoom;
+		const others = this.othersBox(id);
+		const xs = others.flatMap(o => [o.x, o.x + o.w / 2, o.x + o.w]);
+		const ys = others.flatMap(o => [o.y, o.y + o.h / 2, o.y + o.h]);
+		const ax = this.pull([rx, rx + w / 2, rx + w], xs, th);
+		const ay = this.pull([ry, ry + h / 2, ry + h], ys, th);
+		if (ax !== null) x = rx + ax;
+		if (ay !== null) y = ry + ay;
+		const eps = 0.5;
+		for (const o of others) {
+			for (const mv of [x, x + w / 2, x + w]) for (const ov of [o.x, o.x + o.w / 2, o.x + o.w]) {
+				if (Math.abs(mv - ov) < eps) guides.push({ vertical: true, pos: ov, from: Math.min(y, o.y) - 10, to: Math.max(y + h, o.y + o.h) + 10 });
+			}
+			for (const mv of [y, y + h / 2, y + h]) for (const ov of [o.y, o.y + o.h / 2, o.y + o.h]) {
+				if (Math.abs(mv - ov) < eps) guides.push({ vertical: false, pos: ov, from: Math.min(x, o.x) - 10, to: Math.max(x + w, o.x + o.w) + 10 });
+			}
+		}
+		return { x, y, guides };
+	}
+
+	private alignedResize(id: string, x: number, y: number, rw: number, h: number, off: boolean): { w: number; guides: Guide[] } {
+		let w = Math.max(MIN_WIDTH, snap(rw));
+		const guides: Guide[] = [];
+		if (off) return { w, guides };
+		const others = this.othersBox(id);
+		const xs = others.flatMap(o => [o.x, o.x + o.w / 2, o.x + o.w]);
+		const a = this.pull([x + rw], xs, 8 / this.zoom);
+		if (a !== null) w = Math.max(MIN_WIDTH, rw + a);
+		for (const o of others) for (const ov of [o.x, o.x + o.w / 2, o.x + o.w]) {
+			if (Math.abs(x + w - ov) < 0.5) guides.push({ vertical: true, pos: ov, from: Math.min(y, o.y) - 10, to: Math.max(y + h, o.y + o.h) + 10 });
+		}
+		return { w, guides };
 	}
 
 	private startGhost(): void {
@@ -796,18 +939,29 @@ export class StoryBoard {
 			if (target) over!.addClass("is-drop-target");
 			this.dropTarget = target;
 		}
+		// The side of the target nearest the pointer is where the arrow lands.
+		let toSide: Side | null = null;
+		if (target && over) {
+			const br = over.getBoundingClientRect();
+			const fx = (e.clientX - br.left) / br.width, fy = (e.clientY - br.top) / br.height;
+			const dist: [Side, number][] = [["left", fx], ["right", 1 - fx], ["top", fy], ["bottom", 1 - fy]];
+			toSide = dist.reduce((m, c) => (c[1] < m[1] ? c : m))[0];
+			over.dataset.dropSide = toSide;
+		}
+		this.dropSide = toSide;
 		const a = new DOMRect(fromEl.offsetLeft, fromEl.offsetTop, fromEl.offsetWidth, fromEl.offsetHeight);
 		const r = this.plane.getBoundingClientRect();
 		const p = { x: e.clientX - r.left, y: e.clientY - r.top };
 		const b = target && over ? new DOMRect(over.offsetLeft, over.offsetTop, over.offsetWidth, over.offsetHeight) : new DOMRect(p.x, p.y, 0, 0);
-		this.ghost.setAttribute("d", this.route(a, b).d);
+		this.ghost.setAttribute("d", this.route(a, b, this.drag?.side, toSide ?? undefined).d);
 	}
 
 	private endGhost(): void {
 		this.ghost?.remove();
 		this.ghost = null;
 		this.dropTarget = null;
+		this.dropSide = null;
 		this.el.removeClass("is-connecting");
-		this.plane.querySelectorAll(".hds-block.is-drop-target").forEach(n => n.removeClass("is-drop-target"));
+		this.plane.querySelectorAll<HTMLElement>(".hds-block.is-drop-target").forEach(n => { n.removeClass("is-drop-target"); delete n.dataset.dropSide; });
 	}
 }

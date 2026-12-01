@@ -70,6 +70,9 @@ export interface StoryLink {
 	from: string;
 	to: string;
 	label: string;
+	// Which side of each block the arrow attaches to; unset = automatic.
+	fromSide?: "top" | "right" | "bottom" | "left";
+	toSide?: "top" | "right" | "bottom" | "left";
 }
 
 export interface StoryData {
@@ -135,7 +138,14 @@ export function normalizeStory(raw: unknown): StoryData {
 	const ids = new Set(blocks.map(b => b.id));
 	const links = (Array.isArray(d.links) ? d.links : [])
 		.filter(l => l && ids.has(l.from) && ids.has(l.to) && l.from !== l.to)
-		.map(l => ({ id: typeof l.id === "string" && l.id ? l.id : newId(), from: l.from, to: l.to, label: str(l.label) }));
+		.map(l => {
+			const side = (v: unknown) => (v === "top" || v === "right" || v === "bottom" || v === "left" ? v : undefined);
+			const out: StoryLink = { id: typeof l.id === "string" && l.id ? l.id : newId(), from: l.from, to: l.to, label: str(l.label) };
+			const fs = side(l.fromSide), ts = side(l.toSide);
+			if (fs) out.fromSide = fs;
+			if (ts) out.toSide = ts;
+			return out;
+		});
 	return { blocks, links, zoom: num(d.zoom, 1) > 0 ? num(d.zoom, 1) : 1, panX: num(d.panX, 0), panY: num(d.panY, 0) };
 }
 
