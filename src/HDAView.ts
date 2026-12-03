@@ -690,7 +690,7 @@ export class HDAView extends TextFileView {
 		if (cols.conj) head.createDiv({ text: "Conj" });
 		if (cols.pattern) head.createDiv({ text: "Pattern", attr: { title: "Predicate Pattern" } });
 		if (cols.notes) head.createDiv({ text: "Analysis", attr: { title: "Discourse Analysis" } });
-		if (cols.english) head.createDiv({ text: "English Translation" });
+		if (cols.english) head.createDiv({ text: "Translation" });
 
 		if (this.doc.clauses.length === 0) {
 			const empty = grid.createDiv({ cls: "da-empty-hint da-empty-hint-main" });
@@ -787,7 +787,7 @@ export class HDAView extends TextFileView {
 
 		if (cols.notes) this.editable(row, "hda-notes", c, "notes", "Discourse analysis");
 		if (cols.english) {
-			const en = this.editable(row, "hda-en", c, "en", "English");
+			const en = this.editable(row, "hda-en", c, "en", "");
 			en.dir = "ltr";
 			en.style.paddingLeft = `calc(var(--hda-pad) + ${indent} * var(--hda-step-en))`;
 		}
@@ -1210,7 +1210,7 @@ export class HDAView extends TextFileView {
 	private openColumnsMenu(e: MouseEvent): void {
 		const cols = this.plugin.settings.columns;
 		const menu = new Menu();
-		const names: [keyof HdaColumns, string][] = [["conj", "Conj"], ["pattern", "Predicate Pattern"], ["notes", "Discourse Analysis"], ["english", "English Translation"]];
+		const names: [keyof HdaColumns, string][] = [["conj", "Conj"], ["pattern", "Predicate Pattern"], ["notes", "Discourse Analysis"], ["english", "Translation"]];
 		for (const [key, name] of names) {
 			menu.addItem(item => {
 				item.setTitle(name);
@@ -1342,7 +1342,13 @@ export class HDAView extends TextFileView {
 		if (e.key === "Enter") {
 			e.preventDefault();
 			if (field === "he" && !e.ctrlKey && !e.metaKey) this.splitClause(id, el);
-			else this.focusNeighbour(id, field, 1);
+			else if (field === "en") {
+				// English is the last column: Enter continues at the next row's Conj.
+				const next = this.doc.clauses[this.indexOf(id) + 1];
+				// Falls back to the first visible column after Conj; never to Hebrew.
+				const cs = this.plugin.settings.columns;
+				if (next) this.focusCell(next.id, cs.conj ? "conj" : cs.pattern ? "pattern" : cs.notes ? "notes" : "en");
+			} else this.focusNeighbour(id, field, 1);
 			return;
 		}
 		if (e.key === "Backspace" && field === "he") {
