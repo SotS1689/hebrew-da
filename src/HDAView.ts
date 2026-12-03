@@ -860,7 +860,8 @@ export class HDAView extends TextFileView {
 		const input = row.createEl("textarea", { cls: "hda-input hda-pattern", attr: { rows: "2", dir: "ltr", "data-field": "pattern", spellcheck: "false" } });
 		input.value = c.pattern;
 		input.title = c.pattern;
-		input.addEventListener("focus", () => this.showSuggest(input, c.id, options, false));
+		// The list only appears once the user types a letter. A lone "-" (or
+		// nothing) means "no verb in this clause" and brings nothing up.
 		input.addEventListener("blur", () => window.setTimeout(() => { if (this.suggest?.input === input) this.hideSuggest(); }, 120));
 		input.addEventListener("input", () => {
 			this.beginTyping();
@@ -873,7 +874,8 @@ export class HDAView extends TextFileView {
 			c.pattern = input.value;
 			input.title = input.value;
 			this.typed();
-			this.showSuggest(input, c.id, options, true);
+			if (/^[\s\-־]*$/.test(input.value)) this.hideSuggest();
+			else this.showSuggest(input, c.id, options, true);
 		});
 		input.addEventListener("keydown", e => this.onPatternKey(e, c.id, input));
 	}
