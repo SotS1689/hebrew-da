@@ -36,6 +36,14 @@ export function colorThemeClasses(theme: string): string[] {
 }
 const ALL_COLOR_THEME_CLASSES = COLOR_THEMES.flatMap(t => colorThemeClasses(t.id));
 
+const SPLIT_MIN_EM = 12;
+// Hebrew + English always share 5.3fr, and their minimums add up to 44em (the
+// original 24em + 20em), so the split holds even when the window is narrow.
+function splitTracks(split: number): [string, string] {
+	const he = Math.min(0.9, Math.max(0.1, split));
+	const track = (share: number) => `minmax(${Math.max(SPLIT_MIN_EM, share * 44).toFixed(2)}em, ${(share * 5.3).toFixed(4)}fr)`;
+	return [track(he), track(1 - he)];
+}
 export const UI_SCALE_STEPS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5];
 
 export type ColorMode = "auto" | "light" | "dark";
@@ -50,6 +58,9 @@ export interface HdaSettings {
 	hebrewScale: number;
 	// Width of one indent level, in em of the worksheet's base font.
 	indentStep: number;
+	// Share (0..1) of the Hebrew + English columns' combined width that the
+	// Hebrew column gets; null = the built-in default proportions.
+	hebrewSplit: number | null;
 	showGuides: boolean;
 	columns: HdaColumns;
 	sidebarHidden: boolean;
@@ -88,6 +99,7 @@ export function defaultSettings(): HdaSettings {
 		hebrewFont: DEFAULT_HEBREW_FONT,
 		hebrewScale: 1.35,
 		indentStep: 1.6,
+		hebrewSplit: null,
 		showGuides: true,
 		columns: { conj: true, pattern: true, notes: true, english: true },
 		sidebarHidden: false,
@@ -649,15 +661,22 @@ export class HDAView extends TextFileView {
 		grid.style.setProperty("--hda-step-en", `${(s.indentStep || 1.6) * basePx * 0.75}px`);
 		grid.style.setProperty("--hda-pad", `${0.5 * basePx}px`);
 
+		// Hebrew and English share a fixed total (5.3fr); the split between
+		// them is the user's drag handle setting. All other columns are fixed.
+		const split = cols.english && s.hebrewSplit != null ? Math.min(0.9, Math.max(0.1, s.hebrewSplit)) : null;
+		const [hebrewCol, englishCol] = split == null ? ["minmax(24em, 3fr)", "minmax(20em, 2.3fr)"] : splitTracks(split);
+		// The Ref column shrinks or grows to fit the longest label (e.g. "1" vs "134a").
+		const labels = computeLabels(this.doc.clauses, startVerseOf(this.doc.passage));
+		const longest = labels.reduce((m, l) => Math.max(m, l.length), 1);
+		const refCol = `calc(${(longest * 0.62 + 0.9).toFixed(2)} * 0.8em + 4px)`;
 		const template = [
-			"2.8em",
-			"minmax(24em, 3fr)",
+			refCol,
+			hebrewCol,
 			"4.2em",
 			cols.conj ? "2.6em" : "",
 			cols.pattern ? "6.8em" : "",
 			cols.notes ? "minmax(6.5em, 0.45fr)" : "",
-			cols.english ? "minmax(20em, 2.3fr)" : "",
-			"1.4em",
+			cols.english ? englishCol : "",
 		].filter(Boolean).join(" ");
 		grid.style.setProperty("--hda-cols", template);
 
@@ -665,13 +684,13 @@ export class HDAView extends TextFileView {
 
 		const head = grid.createDiv({ cls: "hda-row hda-head" });
 		head.createDiv({ text: "Ref" });
-		head.createDiv({ text: "Hebrew Text" });
+		const heHead = head.createDiv({ text: "Hebrew Text" });
+		if (cols.english) heHead.createDiv({ cls: "hda-split-handle", attr: { title: "Drag to trade width between the Hebrew and English columns (double-click to reset)" } });
 		head.createDiv({ text: "Level" });
 		if (cols.conj) head.createDiv({ text: "Conj" });
 		if (cols.pattern) head.createDiv({ text: "Pattern", attr: { title: "Predicate Pattern" } });
 		if (cols.notes) head.createDiv({ text: "Analysis", attr: { title: "Discourse Analysis" } });
 		if (cols.english) head.createDiv({ text: "English Translation" });
-		head.createDiv({ text: "" });
 
 		if (this.doc.clauses.length === 0) {
 			const empty = grid.createDiv({ cls: "da-empty-hint da-empty-hint-main" });
@@ -682,7 +701,6 @@ export class HDAView extends TextFileView {
 
 		// Clauses of one verse are banded together (alternate verses shaded,
 		// a rule between verses, none between a verse's clauses).
-		const labels = computeLabels(this.doc.clauses, startVerseOf(this.doc.passage));
 		let verseIndex = 0;
 		this.doc.clauses.forEach((c, i) => {
 			const verseStart = i === 0 || !!c.verse;
@@ -692,6 +710,48 @@ export class HDAView extends TextFileView {
 		this.canvasEl.scrollTop = scrollTop;
 		this.canvasEl.scrollLeft = scrollLeft;
 		this.restoreFocus(focus);
+	}
+
+	// Drag the handle on the Hebrew header's right edge: the Hebrew column
+	// grows and the English column shrinks by the same amount (or vice versa).
+	private installSplitDrag(): void {
+		this.registerDomEvent(this.gridEl, "dblclick", (e: MouseEvent) => {
+			if (!(e.target as HTMLElement).closest(".hda-split-handle")) return;
+			this.plugin.settings.hebrewSplit = null;
+			this.saveSettingsAndRefresh();
+		});
+		this.registerDomEvent(this.gridEl, "pointerdown", (e: PointerEvent) => {
+			const handle = (e.target as HTMLElement).closest<HTMLElement>(".hda-split-handle");
+			if (!handle) return;
+			const head = handle.closest<HTMLElement>(".hda-head");
+			const cells = head ? Array.from(head.children) as HTMLElement[] : [];
+			const heCell = handle.parentElement!;
+			const enCell = cells[cells.length - 1]; // English is the last column
+			if (!enCell || enCell === heCell) return;
+			e.preventDefault();
+			const startX = e.clientX;
+			const startHe = heCell.getBoundingClientRect().width;
+			const total = startHe + enCell.getBoundingClientRect().width;
+			const em = parseFloat(getComputedStyle(this.gridEl).fontSize) || BASE_FONT_PX;
+			const min = Math.min(SPLIT_MIN_EM * em, total / 2);
+			const move = (ev: PointerEvent) => {
+				const he = Math.min(total - min, Math.max(min, startHe + ev.clientX - startX));
+				this.plugin.settings.hebrewSplit = he / total;
+				const tpl = this.gridEl.style.getPropertyValue("--hda-cols").split(/\s+(?![^()]*\))/);
+				// Hebrew is the 2nd track; English the last.
+				[tpl[1], tpl[tpl.length - 1]] = splitTracks(he / total);
+				this.gridEl.style.setProperty("--hda-cols", tpl.join(" "));
+			};
+			const up = () => {
+				document.removeEventListener("pointermove", move);
+				document.removeEventListener("pointerup", up);
+				document.body.classList.remove("hda-splitting");
+				this.saveSettingsAndRefresh();
+			};
+			document.body.classList.add("hda-splitting");
+			document.addEventListener("pointermove", move);
+			document.addEventListener("pointerup", up);
+		});
 	}
 
 	private renderPassageTitle(): void {
@@ -732,8 +792,6 @@ export class HDAView extends TextFileView {
 			en.style.paddingLeft = `calc(var(--hda-pad) + ${indent} * var(--hda-step-en))`;
 		}
 
-		const del = row.createEl("button", { cls: "hda-del", text: "×", attr: { title: "Delete clause", "aria-label": "Delete clause" } });
-		del.addEventListener("click", () => this.deleteClauses([c.id]));
 	}
 
 	private editable(row: HTMLElement, cls: string, c: Clause, field: "he" | "en" | "notes", placeholder: string): HTMLElement {
@@ -1384,6 +1442,7 @@ export class HDAView extends TextFileView {
 			const id = (e.target as HTMLElement).closest<HTMLElement>(".hda-clause")?.dataset.id;
 			if (id) this.currentClauseId = id;
 		};
+		this.installSplitDrag();
 		this.registerDomEvent(this.gridEl, "focusin", trackClause);
 		this.registerDomEvent(this.gridEl, "mousedown", trackClause);
 

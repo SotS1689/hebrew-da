@@ -1142,6 +1142,7 @@
 	border-bottom: 1px solid var(--da-border-strong);
 }
 .hda-view .hda-head > div {
+	position: relative;
 	padding: 0.75em 0.4em;
 	font-size: 0.7em;
 	font-weight: 600;
@@ -1243,6 +1244,8 @@
 	padding-top: 0.08em;
 	padding-bottom: 0.08em;
 	text-align: right;
+	/* Slim outer edge (the left, where lines end) so lines wrap later. */
+	padding-left: 0.12em;
 	/* Centered vertically when the English (or Analysis) makes the row
 	   taller; the cell itself still fills the row, so the whole height is
 	   clickable and the indent guides run top to bottom. */
@@ -1260,6 +1263,8 @@
 	line-height: 1.22;
 	padding-top: 0.15em;
 	padding-bottom: 0.15em;
+	/* Slim outer edge (the right, where lines end) so lines wrap later. */
+	padding-right: 0.12em;
 }
 .hda-view .hda-notes {
 	/* Tight lines and margins so two lines of notes fit inside a one-line
@@ -2099,3 +2104,27 @@
 }
 .hda-view .hds-link-end:hover { fill: var(--da-accent); }
 .hda-view .hds-exporting .hds-link-end { display: none; }
+
+/* Drag handle on the Hebrew header's right edge (resizes Hebrew vs English). */
+.hda-view .hda-split-handle {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 9px;
+	cursor: col-resize;
+	touch-action: none;
+}
+.hda-view .hda-split-handle::after {
+	content: "";
+	position: absolute;
+	top: 25%;
+	bottom: 25%;
+	right: 3px;
+	width: 2px;
+	border-radius: 1px;
+	background: var(--da-border-strong);
+}
+.hda-view .hda-split-handle:hover::after { background: var(--da-accent); }
+body.hda-splitting { cursor: col-resize; user-select: none; }
+.hda-view .hda-exporting .hda-split-handle { display: none; }
