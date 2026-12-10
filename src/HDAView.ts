@@ -1,3 +1,4 @@
+import { parseReference, versesFor } from "./bible";
 import { addIcon, App, Menu, Modal, Notice, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import html2canvas from "html2canvas";
 import {
@@ -538,6 +539,11 @@ export class HDAView extends TextFileView {
 			this.renderPassageTitle();
 			this.typed();
 		});
+		this.passageInput.addEventListener("keydown", e => {
+			if (e.key === "Enter") { e.preventDefault(); this.fillFromBible(); }
+		});
+		const fillRow = sideHead.createDiv({ cls: "da-row-gap" });
+		this.button(fillRow, "Fill", "da-btn da-btn-primary da-flex1", "Type a passage above (e.g. Gen 1:1-5), then click here (or press Enter in the box) to fill in its Hebrew, one row per verse", () => this.fillFromBible());
 
 		sideHead.createEl("h2", { cls: "da-section-title hda-section-gap", text: "Hebrew" });
 		const heArea = sideHead.createEl("textarea", { cls: "da-textarea hda-paste-he", attr: { rows: "4", dir: "auto", lang: "he", placeholder: "Paste the Hebrew passage (one clause or verse per line)…" } });
@@ -1046,6 +1052,28 @@ export class HDAView extends TextFileView {
 		});
 		new Notice(`Added ${added.length} clause${added.length === 1 ? "" : "s"}.`);
 		return true;
+	}
+
+	// Passage box -> the bundled Hebrew Bible: one clause row per verse.
+	private fillFromBible(): void {
+		const ref = parseReference(this.passageInput.value);
+		if (typeof ref === "string") { new Notice(ref); return; }
+		const verses = versesFor(ref);
+		const at = this.insertionIndex();
+		const prev = this.doc.clauses[at - 1];
+		const added = verses.map((v, i) => newClause({
+			he: v.text,
+			// Verse numbers; "2:1" when a range crosses into a new chapter.
+			verse: i > 0 && v.verse === 1 ? `${v.chapter}:1` : String(v.verse),
+			depth: prev?.depth ?? 0, line: prev?.line ?? "M", indent: prev?.indent ?? 0,
+		}));
+		this.change(() => {
+			this.doc.passage = ref.label;
+			this.doc.clauses.splice(at, 0, ...added);
+			this.selected.clear();
+		});
+		this.passageInput.value = ref.label;
+		new Notice(`Added ${added.length} verse${added.length === 1 ? "" : "s"} of ${ref.label}.`);
 	}
 
 	private deleteClauses(ids: string[]): void {

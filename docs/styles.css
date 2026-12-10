@@ -782,9 +782,14 @@
 .hda-view .da-zoom-label {
 	font-size: 0.8rem;
 	color: var(--da-muted);
-	width: 36px;
+	flex: 0 0 auto;
+	min-width: 3.4em;
+	padding: 0 4px;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 	text-align: center;
 }
+.hda-view .da-zoom-row .da-btn { flex: 0 0 auto; }
 
 .hda-view .da-instructions {
 	font-size: 0.85rem;
@@ -1068,8 +1073,17 @@
 	margin: 6px 0;
 }
 .hda-view .hda-legend-item .hda-level {
-	min-width: 3.2em;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	min-width: 3.6em;
+	height: 1.9em;
+	padding: 0 0.6em;
 	font-size: 0.72rem;
+	line-height: 1;
+	text-align: center;
 }
 .hda-view .hda-legend-lines {
 	margin-top: 10px;
@@ -1256,8 +1270,12 @@
 .hda-view .hda-en {
 	/* Tight lines and margins so two lines of English fit inside a one-line
 	   Hebrew row without making it taller (a third line still grows it).
-	   Centered vertically so one line sits level with the Hebrew. */
-	align-self: center;
+	   Centered vertically so one line sits level with the Hebrew. The cell
+	   itself fills the row (like the Hebrew cell) so the indent guides run
+	   top to bottom with no gaps between rows. */
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
 	font-family: var(--hda-font-en);
 	font-size: 0.95em;
 	line-height: 1.22;

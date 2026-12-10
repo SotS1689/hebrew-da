@@ -81,6 +81,7 @@ const context = await esbuild.context({
 	],
 	alias: web ? { obsidian: "./web/obsidian-web.ts" } : harness ? { obsidian: "./dev/obsidian-shim.ts" } : undefined,
 	format: browser ? "iife" : "cjs",
+	loader: { ".bin": "binary" },
 	target: "es2020",
 	logLevel: "info",
 	sourcemap: production || web ? false : "inline",
